@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>바이브코딩 프롬프트 메이커</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* layout: 왼쪽 입력 폼, 오른쪽 고정 미리보기 */
+  --bg: #f2f5f7;
+  --surface: #ffffff;
+  --ink: #14242e;
+  --muted: #55676f;
+  --line: #d5dde2;
+  --accent: #17695f;
+  --accent-ink: #ffffff;
+  --accent-soft: #dff0ec;
+  --warn: #8a5a00;
+  --warn-soft: #fbefd0;
+  --code-bg: #0f1d24;
+  --code-ink: #e3eef0;
+  --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e171c; --surface: #16232a; --ink: #e6eef1; --muted: #9bb0b8; --line: #2b3d46;
+    --accent: #4fc3b3; --accent-ink: #06201c; --accent-soft: #17383a;
+    --warn: #f1c96b; --warn-soft: #3a2f12; --code-bg: #0a1115; --code-ink: #dbe8eb;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e171c; --surface: #16232a; --ink: #e6eef1; --muted: #9bb0b8; --line: #2b3d46;
+  --accent: #4fc3b3; --accent-ink: #06201c; --accent-soft: #17383a;
+  --warn: #f1c96b; --warn-soft: #3a2f12; --code-bg: #0a1115; --code-ink: #dbe8eb;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg); color: var(--ink);
+  font-family: var(--font-body); font-size: 16px; line-height: 1.6;
+  -webkit-text-size-adjust: 100%;
+}
+.wrap { max-width: 1180px; margin: 0 auto; padding: 28px 20px 56px; }
+header h1 { font-size: clamp(1.6rem, 3.4vw, 2.2rem); line-height: 1.25; margin: 0 0 6px; font-weight: 700; text-wrap: balance; }
+header p { margin: 0; color: var(--muted); max-width: 62ch; }
+.tabs { display: flex; gap: 6px; margin: 22px 0 18px; flex-wrap: wrap; }
+.tab {
+  font: inherit; font-weight: 600; padding: 9px 16px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+}
+.tab[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.tab small { font-weight: 400; opacity: .85; margin-left: 4px; }
+.grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 22px; align-items: start; }
+@media (max-width: 880px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+.panel h2 { font-size: 1.05rem; margin: 0 0 4px; }
+.hint { color: var(--muted); font-size: .9rem; margin: 0 0 14px; }
+.group { display: grid; gap: 14px; margin-bottom: 20px; }
+.group-title {
+  font-size: .8rem; font-weight: 700; letter-spacing: .02em; color: var(--accent);
+  border-bottom: 1px solid var(--line); padding-bottom: 6px; margin: 4px 0 0;
+}
+.field { display: grid; gap: 5px; }
+.field label { font-weight: 600; font-size: .95rem; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.tag { font-size: .72rem; font-weight: 600; padding: 1px 7px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); }
+.tag.opt { background: transparent; border: 1px solid var(--line); color: var(--muted); }
+.field .why { font-size: .84rem; color: var(--muted); margin: 0; }
+input[type="text"], textarea {
+  width: 100%; font: inherit; color: var(--ink); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px;
+}
+textarea { resize: vertical; min-height: 64px; line-height: 1.5; }
+textarea.mono { font-family: var(--font-mono); font-size: .88rem; }
+input:focus-visible, textarea:focus-visible, button:focus-visible, .chip:focus-visible, summary:focus-visible {
+  outline: 3px solid var(--accent); outline-offset: 1px;
+}
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  font: inherit; font-size: .82rem; padding: 3px 10px; border-radius: 99px; cursor: pointer;
+  border: 1px dashed var(--line); background: transparent; color: var(--muted);
+}
+.chip:hover { border-color: var(--accent); color: var(--accent); }
+.opts { display: grid; gap: 8px; }
+.opts label { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; cursor: pointer; }
+.opts input { margin-top: 5px; accent-color: var(--accent); width: 16px; height: 16px; flex: none; }
+.opts span b { font-weight: 600; }
+.opts span em { display: block; font-style: normal; font-size: .84rem; color: var(--muted); }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+button.btn {
+  font: inherit; font-weight: 600; padding: 9px 16px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+}
+button.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+button.btn:hover { filter: brightness(0.96); }
+
+.side { position: sticky; top: 16px; display: grid; gap: 14px; }
+@media (max-width: 880px) { .side { position: static; } }
+.meter { display: grid; gap: 6px; }
+.meter-top { display: flex; justify-content: space-between; font-size: .9rem; font-weight: 600; }
+.bar { height: 8px; background: var(--bg); border-radius: 99px; overflow: hidden; border: 1px solid var(--line); }
+.bar > i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+.missing { font-size: .86rem; color: var(--muted); margin: 0; }
+.warn {
+  background: var(--warn-soft); color: var(--warn); border-radius: 8px; padding: 9px 12px;
+  font-size: .88rem; font-weight: 500;
+}
+.warn[hidden] { display: none; }
+.out-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.out-head h2 { margin: 0; }
+pre#out {
+  margin: 0; background: var(--code-bg); color: var(--code-ink); border-radius: 10px;
+  padding: 16px; font-family: var(--font-mono); font-size: .86rem; line-height: 1.65;
+  white-space: pre-wrap; word-break: break-word; max-height: 62vh; overflow: auto;
+}
+.status { font-size: .88rem; color: var(--accent); min-height: 1.4em; margin: 8px 0 0; font-weight: 600; }
+.steps { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; font-size: .9rem; }
+.steps li::marker { color: var(--accent); font-weight: 700; }
+details { border-top: 1px solid var(--line); padding-top: 10px; }
+details summary { cursor: pointer; font-weight: 600; font-size: .95rem; }
+details[open] summary { margin-bottom: 8px; }
+.view[hidden] { display: none; }
+footer { margin-top: 28px; color: var(--muted); font-size: .85rem; }
+@media (prefers-reduced-motion: reduce) { .bar > i { transition: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>바이브코딩 프롬프트 메이커</h1>
+    <p>빈칸을 채우면 AI에게 바로 보낼 수 있는 요청문이 만들어집니다. 군자중학교 교사 연수의 요청문 구조(역할, 맥락, 할 일, 출력 형식)와 검수 기준, 금지 조건을 그대로 따릅니다.</p>
+  </header>
+
+  <div class="tabs" role="tablist" aria-label="작성할 프롬프트 종류">
+    <button class="tab" role="tab" id="tab-new" aria-selected="true" aria-controls="view-new" data-mode="new">처음 만들기<small>계획서(PRD) 요청</small></button>
+    <button class="tab" role="tab" id="tab-fix" aria-selected="false" aria-controls="view-fix" data-mode="fix">고치기<small>한 번에 한 가지</small></button>
+    <button class="tab" role="tab" id="tab-err" aria-selected="false" aria-controls="view-err" data-mode="err">오류 전달<small>메시지 그대로</small></button>
+  </div>
+
+  <div class="grid">
+    <!-- 입력 -->
+    <div class="panel" id="form-panel">
+
+      <!-- 처음 만들기 -->
+      <section class="view" id="view-new" role="tabpanel" aria-labelledby="tab-new">
+        <h2>만들 프로그램을 설명해 주세요</h2>
+        <p class="hint">필수 항목만 채워도 됩니다. 비워 둔 선택 항목은 요청문에 들어가지 않습니다.</p>
+
+        <div class="group">
+          <p class="group-title">역할</p>
+          <div class="field">
+            <label for="n-role">AI의 역할 <span class="tag">필수</span></label>
+            <input type="text" id="n-role" data-k="role" value="교사를 돕는 웹앱 개발 도우미">
+            <p class="why">AI가 어떤 입장에서 답할지 정합니다.</p>
+          </div>
+        </div>
+
+        <div class="group">
+          <p class="group-title">맥락</p>
+          <div class="field">
+            <label for="n-who">대상 <span class="tag">필수</span></label>
+            <input type="text" id="n-who" data-k="who" placeholder="예: 우리 반 학생 30명, 1학년 담임 교사 본인">
+            <p class="why">누가 쓰는 프로그램인가요?</p>
+          </div>
+          <div class="field">
+            <label for="n-when">상황 <span class="tag">필수</span></label>
+            <input type="text" id="n-when" data-k="when" placeholder="예: 수업 중 모둠 발표 점수를 실시간으로 확인할 때">
+            <p class="why">언제, 어디서, 어떤 기기로 쓰나요?</p>
+          </div>
+        </div>
+
+        <div class="group">
+          <p class="group-title">할 일</p>
+          <div class="field">
+            <label for="n-name">앱 이름 <span class="tag">필수</span></label>
+            <input type="text" id="n-name" data-k="name" placeholder="예: 모둠 점수판">
+          </div>
+          <div class="field">
+            <label for="n-task">무엇을 하는 앱인가요? <span class="tag opt">선택</span></label>
+            <textarea id="n-task" data-k="task" rows="2" placeholder="예: 모둠별 점수를 입력하면 합계와 순위를 바로 보여 줍니다."></textarea>
+          </div>
+          <div class="field">
+            <label for="n-in">입력 <span class="tag">필수</span></label>
+            <textarea id="n-in" data-k="input" rows="2" placeholder="예: 모둠 이름, 항목별 점수"></textarea>
+            <p class="why">사용자가 무엇을 넣나요?</p>
+          </div>
+          <div class="field">
+            <label for="n-out">출력 <span class="tag">필수</span></label>
+            <textarea id="n-out" data-k="output" rows="2" placeholder="예: 모둠별 합계와 순위 표"></textarea>
+            <p class="why">결과가 어떤 모양으로 나와야 하나요?</p>
+          </div>
+          <div class="field">
+            <label for="n-ui">버튼/입력 방식 <span class="tag opt">선택</span></label>
+            <textarea id="n-ui" data-k="ui" rows="2" placeholder="예: 점수 추가 버튼, 초기화 버튼"></textarea>
+          </div>
+        </div>
+
+        <div class="group">
+          <p class="group-title">디자인과 기술 (연수 자료에 칸이 없어 추가한 항목)</p>
+          <div class="field">
+            <label for="n-design">디자인 <span class="tag opt">선택</span></label>
+            <input type="text" id="n-design" data-k="design" placeholder="예: 글씨 크게, 밝은 배경, 교실 TV에서 잘 보이게">
+            <div class="chips" data-target="n-design" aria-label="디자인 예시">
+              <button type="button" class="chip" data-add="글씨를 크게">글씨를 크게</button>
+              <button type="button" class="chip" data-add="밝고 단순한 배경">밝고 단순한 배경</button>
+              <button type="button" class="chip" data-add="휴대폰 화면에 맞게">휴대폰 화면에 맞게</button>
+              <button type="button" class="chip" data-add="교실 TV에서 잘 보이게">교실 TV에서 잘 보이게</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="n-tech">기술 스택 <span class="tag opt">선택</span></label>
+            <input type="text" id="n-tech" data-k="tech" placeholder="모르면 비워 두세요">
+            <div class="chips" data-target="n-tech" aria-label="기술 예시">
+              <button type="button" class="chip" data-add="HTML 파일 하나로">HTML 파일 하나로</button>
+              <button type="button" class="chip" data-add="설치 없이 브라우저에서 바로 실행">설치 없이 실행</button>
+              <button type="button" class="chip" data-add="인터넷 연결 없이도 동작">오프라인 동작</button>
+              <button type="button" class="chip" data-add="GitHub Pages에 올릴 수 있게">GitHub Pages 배포</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="group">
+          <p class="group-title">조건</p>
+          <div class="field">
+            <label for="n-no">금지 조건 <span class="tag">필수</span></label>
+            <textarea id="n-no" data-k="no" rows="2">학생 실명 저장 금지, 외부 서버 전송 금지</textarea>
+            <p class="why">하지 말아야 할 것입니다. 학생 개인정보는 항상 막아 두는 편이 안전합니다.</p>
+          </div>
+          <div class="field">
+            <label for="n-check">검수 기준 <span class="tag">필수</span></label>
+            <textarea id="n-check" data-k="check" rows="2" placeholder="예: 점수 입력 후 순위가 즉시 바뀌고, 초기화 후 데이터가 비워질 것"></textarea>
+            <p class="why">어떻게 되면 완성이라고 볼지 적어 주세요. 확인 가능한 문장일수록 좋습니다.</p>
+          </div>
+        </div>
+
+        <div class="group">
+          <p class="group-title">진행 방식</p>
+          <div class="opts" id="n-opts">
+            <label><input type="checkbox" data-o="ask" checked><span><b>코딩 전에 되묻기</b><em>빠진 조건이 있으면 AI가 먼저 질문합니다.</em></span></label>
+            <label><input type="checkbox" data-o="prd" checked><span><b>계획서(PRD) 먼저</b><em>코드를 쓰기 전에 계획서를 보여 주고 확인받습니다.</em></span></label>
+            <label><input type="checkbox" data-o="one"><span><b>가장 작은 버전부터</b><em>핵심 기능 하나만 먼저 만들고, 이후 하나씩 늘립니다.</em></span></label>
+            <label><input type="checkbox" data-o="plain" checked><span><b>쉬운 말로 설명</b><em>프로그래밍을 모르는 교사가 읽는다고 생각하고 답합니다.</em></span></label>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button type="button" class="btn" id="n-example">예시 채우기</button>
+          <button type="button" class="btn" id="n-clear">모두 지우기</button>
+        </div>
+      </section>
+
+      <!-- 고치기 -->
+      <section class="view" id="view-fix" role="tabpanel" aria-labelledby="tab-fix" hidden>
+        <h2>고칠 내용을 한 가지만 적어 주세요</h2>
+        <p class="hint">여러 개를 한꺼번에 시키면 기존 기능이 깨지기 쉽습니다. 하나 고치고 확인한 뒤 다음으로 넘어가세요.</p>
+        <div class="group">
+          <div class="field">
+            <label for="f-app">앱 이름 <span class="tag">필수</span></label>
+            <input type="text" id="f-app" data-k="app" placeholder="예: 모둠 점수판">
+          </div>
+          <div class="field">
+            <label for="f-now">지금 어떤가요? <span class="tag opt">선택</span></label>
+            <textarea id="f-now" data-k="now" rows="2" placeholder="예: 점수를 넣으면 합계는 나오지만 순위가 표시되지 않습니다."></textarea>
+          </div>
+          <div class="field">
+            <label for="f-want">고칠 내용 (한 가지) <span class="tag">필수</span></label>
+            <textarea id="f-want" data-k="want" rows="3" placeholder="예: 합계가 높은 순서대로 표를 정렬하고 1위에 금색 표시를 해 주세요."></textarea>
+          </div>
+          <div class="field">
+            <label for="f-keep">바뀌면 안 되는 것 <span class="tag opt">선택</span></label>
+            <textarea id="f-keep" data-k="keep" rows="2" placeholder="예: 점수 추가 버튼과 초기화 버튼은 지금처럼 동작해야 합니다."></textarea>
+          </div>
+          <div class="field">
+            <label for="f-check">확인 방법 <span class="tag">필수</span></label>
+            <textarea id="f-check" data-k="check" rows="2" placeholder="예: 3개 모둠에 점수를 넣었을 때 높은 순으로 보이면 성공"></textarea>
+          </div>
+        </div>
+        <div class="opts">
+          <label><input type="checkbox" data-o="commit" checked><span><b>고치기 전에 현재 상태 저장</b><em>되돌릴 수 있도록 현재 버전을 저장(커밋)하게 합니다.</em></span></label>
+          <label><input type="checkbox" data-o="regress" checked><span><b>기존 기능 다시 확인</b><em>고친 뒤 원래 되던 기능이 그대로 되는지 점검하게 합니다.</em></span></label>
+        </div>
+      </section>
+
+      <!-- 오류 -->
+      <section class="view" id="view-err" role="tabpanel" aria-labelledby="tab-err" hidden>
+        <h2>오류 메시지를 그대로 붙여 넣어 주세요</h2>
+        <p class="hint">읽어서 해석하려 하지 말고 복사해서 전달하면 됩니다. 화면에 나온 글자 전체를 붙여 넣으세요.</p>
+        <div class="group">
+          <div class="field">
+            <label for="e-app">앱 이름 <span class="tag opt">선택</span></label>
+            <input type="text" id="e-app" data-k="app" placeholder="예: 모둠 점수판">
+          </div>
+          <div class="field">
+            <label for="e-msg">오류 메시지 <span class="tag">필수</span></label>
+            <textarea id="e-msg" class="mono" data-k="msg" rows="6" placeholder="여기에 그대로 붙여 넣기"></textarea>
+          </div>
+          <div class="field">
+            <label for="e-did">직전에 한 일 <span class="tag">필수</span></label>
+            <textarea id="e-did" data-k="did" rows="2" placeholder="예: 초기화 버튼을 눌렀더니 화면이 하얗게 변했습니다."></textarea>
+          </div>
+          <div class="field">
+            <label for="e-want">원래 어떻게 되어야 하나요? <span class="tag opt">선택</span></label>
+            <textarea id="e-want" data-k="want" rows="2" placeholder="예: 점수만 지워지고 모둠 이름은 남아야 합니다."></textarea>
+          </div>
+        </div>
+        <div class="opts">
+          <label><input type="checkbox" data-o="cause" checked><span><b>원인을 쉬운 말로 설명</b><em>고치기 전에 무엇이 문제였는지 먼저 알려 줍니다.</em></span></label>
+          <label><input type="checkbox" data-o="regress" checked><span><b>기존 기능 다시 확인</b><em>고친 뒤 다른 기능이 망가지지 않았는지 점검하게 합니다.</em></span></label>
+        </div>
+      </section>
+    </div>
+
+    <!-- 결과 -->
+    <aside class="side" aria-label="생성된 프롬프트">
+      <div class="panel">
+        <div class="meter">
+          <div class="meter-top"><span id="meter-label">필수 항목</span><span id="meter-count">0 / 0</span></div>
+          <div class="bar" aria-hidden="true"><i id="meter-bar"></i></div>
+          <p class="missing" id="missing"></p>
+        </div>
+        <div class="warn" id="warn" hidden role="status"></div>
+      </div>
+
+      <div class="panel">
+        <div class="out-head">
+          <h2>AI에게 보낼 프롬프트</h2>
+          <div class="actions" style="margin:0">
+            <button type="button" class="btn primary" id="copy">복사하기</button>
+          </div>
+        </div>
+        <pre id="out" tabindex="0" aria-label="생성된 프롬프트 본문"></pre>
+        <p class="status" id="status" role="status" aria-live="polite"></p>
+      </div>
+
+      <div class="panel">
+        <details open>
+          <summary>이렇게 진행하세요</summary>
+          <ol class="steps">
+            <li>참고 자료를 모읍니다.</li>
+            <li>이 프롬프트로 계획서(PRD)를 받습니다.</li>
+            <li>계획서를 확인하고 만들게 합니다.</li>
+            <li>고칠 내용은 한 번에 한 가지씩 말합니다.</li>
+            <li>이름, 숫자, 날짜가 맞는지, 빠진 조건은 없는지, 우리 상황에 맞는지 직접 확인합니다.</li>
+          </ol>
+        </details>
+      </div>
+    </aside>
+  </div>
+
+  <footer>학생 실명, 성적, 연락처처럼 개인을 알아볼 수 있는 정보는 AI에 보내기 전에 가리세요. 입력한 내용은 이 브라우저 안에서만 처리되고 어디로도 전송되지 않습니다.</footer>
+</div>
+
+<script>
+(function () {
+  var mode = "new";
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+
+  var views = { "new": $("#view-new"), fix: $("#view-fix"), err: $("#view-err") };
+  var out = $("#out");
+
+  // 각 모드의 필수 항목
+  var REQUIRED = {
+    "new": [["role", "역할"], ["who", "대상"], ["when", "상황"], ["name", "앱 이름"], ["input", "입력"], ["output", "출력"], ["no", "금지 조건"], ["check", "검수 기준"]],
+    fix: [["app", "앱 이름"], ["want", "고칠 내용"], ["check", "확인 방법"]],
+    err: [["msg", "오류 메시지"], ["did", "직전에 한 일"]]
+  };
+
+  function vals() {
+    var v = {};
+    $$("[data-k]", views[mode]).forEach(function (el) { v[el.getAttribute("data-k")] = el.value.trim(); });
+    var o = {};
+    $$("[data-o]", views[mode]).forEach(function (el) { o[el.getAttribute("data-o")] = el.checked; });
+    return { v: v, o: o };
+  }
+
+  function lines(text) {
+    // 줄바꿈이 있으면 목록으로, 없으면 한 줄로
+    return text;
+  }
+  function section(title, body) { return "## " + title + "\n" + body + "\n"; }
+  function ph(text, label) { return text ? text : "[" + label + " 입력 필요]"; }
+
+  function buildNew(d) {
+    var v = d.v, o = d.o, s = "";
+    s += section("역할", "당신은 " + ph(v.role, "역할") + "입니다.");
+    var ctx = "- 대상: " + ph(v.who, "대상") + "\n- 상황: " + ph(v.when, "상황");
+    s += "\n" + section("맥락", ctx);
+    var job = "앱 이름: " + ph(v.name, "앱 이름");
+    if (v.task) job += "\n하는 일: " + v.task;
+    s += "\n" + section("할 일", job + "\n위 맥락에 맞는 웹앱을 만들어 주세요.");
+    s += "\n" + section("입력", ph(v.input, "입력"));
+    s += "\n" + section("출력 형식", ph(v.output, "출력"));
+    if (v.ui) s += "\n" + section("버튼/입력 방식", v.ui);
+    if (v.design) s += "\n" + section("디자인", v.design);
+    if (v.tech) s += "\n" + section("기술 조건", v.tech);
+    s += "\n" + section("금지 조건", ph(v.no, "금지 조건"));
+    s += "\n" + section("검수 기준", ph(v.check, "검수 기준") + "\n이 기준을 모두 만족하는지 마지막에 하나씩 확인해서 알려 주세요.");
+
+    var way = [];
+    if (o.ask) way.push("- 빠진 조건이나 애매한 부분이 있으면 코드를 쓰기 전에 먼저 질문해 주세요. 한 번에 최대 3개까지만 물어봐 주세요.");
+    if (o.prd) way.push("- 먼저 계획서(PRD)를 작성해 주세요. 목적, 사용자, 주요 기능, 화면 구성, 금지 조건, 검수 기준을 포함하고, 제가 확인한다고 답하기 전에는 코드를 만들지 마세요.");
+    if (o.one) way.push("- 처음에는 핵심 기능 하나만 동작하는 가장 작은 버전을 만들어 주세요. 다른 기능은 제가 하나씩 요청하겠습니다.");
+    if (o.plain) way.push("- 프로그래밍을 모르는 교사가 읽는다고 생각하고 쉬운 말로 설명해 주세요.");
+    way.push("- 제가 요청하지 않은 기능은 임의로 추가하지 마세요.");
+    s += "\n" + section("진행 방식", way.join("\n"));
+    return s.trim();
+  }
+
+  function buildFix(d) {
+    var v = d.v, o = d.o, s = "";
+    s += "지금 만들고 있는 \"" + ph(v.app, "앱 이름") + "\"에서 아래 한 가지만 고쳐 주세요.\n\n";
+    if (v.now) s += section("현재 상태", v.now) + "\n";
+    s += section("고칠 내용 (한 가지)", ph(v.want, "고칠 내용")) + "\n";
+    if (v.keep) s += section("바뀌면 안 되는 것", v.keep) + "\n";
+    s += section("확인 방법", ph(v.check, "확인 방법")) + "\n";
+    var way = [];
+    if (o.commit) way.push("- 고치기 전에 현재 상태를 저장(커밋)해 두세요. 문제가 생기면 되돌릴 수 있어야 합니다.");
+    way.push("- 위에 적은 한 가지 외에는 건드리지 마세요.");
+    if (o.regress) way.push("- 고친 뒤에는 원래 되던 기능이 그대로 되는지 다시 확인하고, 결과를 알려 주세요.");
+    way.push("- 무엇을 어떻게 바꿨는지 쉬운 말로 짧게 설명해 주세요.");
+    s += section("진행 방식", way.join("\n"));
+    return s.trim();
+  }
+
+  function buildErr(d) {
+    var v = d.v, o = d.o, s = "";
+    s += "프로그램을 실행하다가 오류가 났습니다." + (v.app ? " (앱: " + v.app + ")" : "") + "\n\n";
+    s += section("오류 메시지 (원문 그대로)", "```\n" + ph(v.msg, "오류 메시지") + "\n```") + "\n";
+    s += section("직전에 한 일", ph(v.did, "직전에 한 일")) + "\n";
+    if (v.want) s += section("원래 되어야 하는 동작", v.want) + "\n";
+    var way = [];
+    if (o.cause) way.push("- 고치기 전에 원인이 무엇인지 쉬운 말로 먼저 설명해 주세요.");
+    way.push("- 오류와 관련된 부분만 고치고, 다른 기능은 건드리지 마세요.");
+    if (o.regress) way.push("- 고친 뒤에는 원래 되던 기능이 그대로 되는지 다시 확인해 주세요.");
+    way.push("- 같은 오류가 다시 나는지 확인하는 방법을 알려 주세요.");
+    s += section("진행 방식", way.join("\n"));
+    return s.trim();
+  }
+
+  var PRIVATE = /실명|성적|점수표|주민|전화번호|휴대폰 번호|연락처|생활기록부|학번/;
+
+  function render() {
+    var d = vals();
+    var text = mode === "new" ? buildNew(d) : mode === "fix" ? buildFix(d) : buildErr(d);
+    out.textContent = text;
+
+    var req = REQUIRED[mode];
+    var done = 0, miss = [];
+    req.forEach(function (r) { if (d.v[r[0]]) done++; else miss.push(r[1]); });
+    $("#meter-count").textContent = done + " / " + req.length;
+    $("#meter-bar").style.width = Math.round(done / req.length * 100) + "%";
+    $("#meter-label").textContent = done === req.length ? "필수 항목을 모두 채웠습니다" : "필수 항목";
+    $("#missing").textContent = miss.length ? "남은 항목: " + miss.join(", ") : "바로 복사해서 AI에게 보내도 됩니다.";
+
+    // 개인정보 단어 점검 (금지 조건 칸은 제외)
+    var hit = [];
+    $$("[data-k]", views[mode]).forEach(function (el) {
+      if (el.getAttribute("data-k") === "no") return;
+      var m = el.value.match(PRIVATE);
+      if (m && hit.indexOf(m[0]) < 0) hit.push(m[0]);
+    });
+    var w = $("#warn");
+    if (hit.length) {
+      w.hidden = false;
+      w.textContent = "\"" + hit.join("\", \"") + "\" 같은 말이 들어 있습니다. 학생 이름이나 성적 같은 개인정보가 있다면 가리고 보내세요.";
+    } else { w.hidden = true; w.textContent = ""; }
+    try { localStorage.setItem("vibe-prompt-" + mode, JSON.stringify(d)); } catch (e) {}
+  }
+
+  function setMode(m) {
+    mode = m;
+    $$(".tab").forEach(function (t) { t.setAttribute("aria-selected", t.getAttribute("data-mode") === m ? "true" : "false"); });
+    Object.keys(views).forEach(function (k) { views[k].hidden = k !== m; });
+    $("#status").textContent = "";
+    render();
+  }
+
+  $$(".tab").forEach(function (t) { t.addEventListener("click", function () { setMode(t.getAttribute("data-mode")); }); });
+  $("#form-panel").addEventListener("input", render);
+  $("#form-panel").addEventListener("change", render);
+
+  $$(".chip").forEach(function (c) {
+    c.addEventListener("click", function () {
+      var el = document.getElementById(c.parentNode.getAttribute("data-target"));
+      var add = c.getAttribute("data-add");
+      if (el.value.indexOf(add) >= 0) return;
+      el.value = el.value ? el.value + ", " + add : add;
+      render();
+    });
+  });
+
+  var EXAMPLE = {
+    role: "교사를 돕는 웹앱 개발 도우미", who: "우리 반 학생 30명",
+    when: "수업 중 모둠별 발표 점수를 실시간으로 확인할 때", name: "모둠 점수판",
+    task: "모둠별 점수를 입력하면 합계와 순위를 바로 보여 줍니다.",
+    input: "모둠 이름, 항목별 점수", output: "모둠별 합계와 순위 표",
+    ui: "점수 추가 버튼, 초기화 버튼", design: "글씨를 크게, 교실 TV에서 잘 보이게",
+    tech: "HTML 파일 하나로", no: "학생 실명 저장 금지, 외부 서버 전송 금지",
+    check: "점수 입력 후 순위가 즉시 바뀌고, 초기화 후 데이터가 비워질 것"
+  };
+  $("#n-example").addEventListener("click", function () {
+    $$("[data-k]", views["new"]).forEach(function (el) { var k = el.getAttribute("data-k"); if (k in EXAMPLE) el.value = EXAMPLE[k]; });
+    render();
+  });
+  $("#n-clear").addEventListener("click", function () {
+    $$("[data-k]", views["new"]).forEach(function (el) { el.value = ""; });
+    render();
+  });
+
+  // 복사
+  function fallbackCopy(text) {
+    var ta = document.createElement("textarea");
+    ta.value = text; ta.setAttribute("readonly", "");
+    ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    var ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) {}
+    document.body.removeChild(ta);
+    return ok;
+  }
+  function selectOut() {
+    var r = document.createRange(); r.selectNodeContents(out);
+    var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+  }
+  $("#copy").addEventListener("click", function () {
+    var text = out.textContent, st = $("#status");
+    function done(ok) {
+      if (ok) { st.textContent = "복사했습니다. AI 대화창에 붙여 넣으세요."; }
+      else { selectOut(); st.textContent = "자동 복사가 막혀 있습니다. 선택된 내용을 Ctrl+C(맥은 Cmd+C)로 복사하세요."; }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(fallbackCopy(text)); });
+    } else { done(fallbackCopy(text)); }
+  });
+
+  // 저장된 입력 복원
+  ["new", "fix", "err"].forEach(function (m) {
+    try {
+      var raw = localStorage.getItem("vibe-prompt-" + m);
+      if (!raw) return;
+      var d = JSON.parse(raw);
+      $$("[data-k]", views[m]).forEach(function (el) { var k = el.getAttribute("data-k"); if (d.v && typeof d.v[k] === "string") el.value = d.v[k]; });
+      $$("[data-o]", views[m]).forEach(function (el) { var k = el.getAttribute("data-o"); if (d.o && typeof d.o[k] === "boolean") el.checked = d.o[k]; });
+    } catch (e) {}
+  });
+
+  // 처음 열렸을 때는 예시 내용으로 채워 완성된 모습을 보여 줍니다.
+  var hasSaved = false;
+  try { hasSaved = !!localStorage.getItem("vibe-prompt-new"); } catch (e) {}
+  if (!hasSaved) {
+    $$("[data-k]", views["new"]).forEach(function (el) { var k = el.getAttribute("data-k"); if (k in EXAMPLE) el.value = EXAMPLE[k]; });
+  }
+  render();
+})();
+</script>
+</body>
+</html>
